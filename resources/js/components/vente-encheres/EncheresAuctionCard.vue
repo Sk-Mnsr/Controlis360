@@ -65,18 +65,6 @@
                 </div>
             </div>
 
-            <div class="ench-card-box">
-                <span class="ench-box-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M4 19h10M8 19V8l8-4 2 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </span>
-                <div>
-                    <p class="ench-kicker">Prochaine enchère minimum</p>
-                    <p class="ench-box-value">{{ formatFcfa(nextMinBid(auction)) }}</p>
-                </div>
-            </div>
-
             <RouterLink class="ench-details-btn" :to="detailTo">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M4 19h10M8 19V8l8-4 2 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -89,7 +77,7 @@
 
 <script setup>
 import { computed, toRef } from 'vue';
-import { formatFcfa, nextMinBid } from '../../config/encheres-mock-data';
+import { formatFcfa } from '../../config/encheres-mock-data';
 import { ENCHERES_STATUSES } from '../../config/encheres-sn';
 import { useEncheresCountdown } from '../../composables/useEncheresCountdown';
 import { useEncheresFavorites } from '../../composables/useEncheresFavorites';

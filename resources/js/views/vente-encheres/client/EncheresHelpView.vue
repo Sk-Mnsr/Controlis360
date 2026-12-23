@@ -49,7 +49,7 @@
         <section id="montants" class="ench-help-card">
             <h2>4. Lire les montants</h2>
             <ul>
-                <li>Le <strong>prix actuel</strong>, le nombre d’enchères, le temps restant et la <strong>prochaine enchère minimum</strong> sont visibles sur les cartes et sur la fiche.</li>
+                <li>Le <strong>prix actuel</strong>, le nombre d’enchères et le temps restant sont visibles sur les cartes. La fiche affiche aussi la <strong>prochaine enchère minimum</strong>.</li>
                 <li>Les offres individuelles des autres participants restent privées.</li>
                 <li>Une fois connecté, vous voyez uniquement vos propres enchères. L’administration voit l’historique complet.</li>
             </ul>
