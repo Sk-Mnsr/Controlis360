@@ -96,10 +96,6 @@
                         <input v-model.number="form.reserve_price" type="number" min="0" class="dep-input" />
                     </label>
                     <label>
-                        Incrément mini (FCFA)
-                        <input v-model.number="form.min_increment" type="number" min="0" class="dep-input" />
-                    </label>
-                    <label>
                         Type de vendeur
                         <select v-model="form.seller_type" class="dep-input">
                             <option>Admin</option>
@@ -615,7 +611,7 @@ async function onSubmit() {
             ...payload,
             starting_price: Number(form.starting_price) || 0,
             reserve_price: form.reserve_price === '' || form.reserve_price == null ? null : Number(form.reserve_price),
-            min_increment: Number(form.min_increment) || 100000,
+            min_increment: Number(existing.min_increment) || 100000,
             current_price: existing.bid_count ? existing.current_price : Number(form.starting_price) || 0,
             admin_status: form.publish_now ? 'published' : 'draft',
             published: form.publish_now,
@@ -764,7 +760,7 @@ async function submitCommitteeDeposit(payload, committeeIds) {
             ...draft,
             starting_price: Number(form.starting_price) || 0,
             reserve_price: form.reserve_price === '' || form.reserve_price == null ? null : Number(form.reserve_price),
-            min_increment: Number(form.min_increment) || 100000,
+            min_increment: Number(existing?.min_increment) || 100000,
             current_price: Number(form.starting_price) || 0,
             admin_status: 'draft',
             published: false,

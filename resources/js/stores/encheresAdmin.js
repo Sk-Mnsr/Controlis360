@@ -46,13 +46,54 @@ function loadState() {
     }
 }
 
+function isInlineMedia(value) {
+    return String(value || '').startsWith('data:');
+}
+
+function slimMediaList(values) {
+    return (Array.isArray(values) ? values : [])
+        .map((value) => String(value || ''))
+        .filter((value) => value && !isInlineMedia(value));
+}
+
+function slimAuctionForStorage(item) {
+    const images = slimMediaList(item.images?.length ? item.images : [item.image]);
+    const image = isInlineMedia(item.image) ? (images[0] || '') : String(item.image || images[0] || '');
+
+    return {
+        ...item,
+        image,
+        images,
+        videos: slimMediaList(item.videos),
+    };
+}
+
 function persistState(state) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    const payload = {
         categories: state.categories,
-        auctions: state.auctions,
+        auctions: (state.auctions || []).map(slimAuctionForStorage),
         regions: state.regions,
         deletedAuctionIds: state.deletedAuctionIds || [],
-    }));
+    };
+
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                ...payload,
+                auctions: payload.auctions.map((item) => ({
+                    ...item,
+                    image: '',
+                    images: [],
+                    videos: [],
+                })),
+            }));
+        } catch {
+            // Le catalogue reste en mémoire si le navigateur refuse le stockage.
+        }
+    }
 }
 
 export const useEncheresAdminStore = defineStore('encheresAdmin', () => {
