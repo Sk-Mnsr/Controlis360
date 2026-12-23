@@ -96,8 +96,17 @@ class EncheresAuctionController
                 continue;
             }
 
+            $existing = EncheresAuction::withTrashed()->where('auction_key', $key)->first();
+            if ($existing?->trashed()) {
+                continue;
+            }
+
+            if ($existing && $this->isStalePayload($existing->payload, $item)) {
+                continue;
+            }
+
             EncheresAuction::query()->updateOrCreate(
-                ['auction_key' => (string) $item['id']],
+                ['auction_key' => $key],
                 [
                     'published' => $this->isPublished($item),
                     'payload' => $item,
@@ -143,13 +152,19 @@ class EncheresAuctionController
 
         $key = (string) $item['id'];
         $isAdmin = $this->isAuctionAdmin($user);
-        $existing = EncheresAuction::query()->where('auction_key', $key)->first();
+        $existing = EncheresAuction::withTrashed()->where('auction_key', $key)->first();
+        if ($existing?->trashed()) {
+            return response()->json(['message' => 'Ce bien a été supprimé.'], 410);
+        }
+
         $existingPayload = is_array($existing?->payload) ? $existing->payload : [];
         $depositedBy = (int) ($existingPayload['deposited_by'] ?? 0);
 
         if ($existing && ! $isAdmin && $depositedBy !== (int) $user->id) {
             return response()->json(['message' => 'Vous ne pouvez modifier que les biens que vous avez déposés.'], 403);
         }
+
+        $item['updated_at'] = now()->toIso8601String();
 
         if (! $isAdmin) {
             $item['admin_status'] = 'draft';
@@ -178,7 +193,10 @@ class EncheresAuctionController
             return response()->json(['message' => 'Seul un administrateur enchères peut supprimer un bien.'], 403);
         }
 
-        EncheresAuction::query()->where('auction_key', $key)->delete();
+        $row = EncheresAuction::withTrashed()->where('auction_key', $key)->first();
+        if ($row && ! $row->trashed()) {
+            $row->delete();
+        }
 
         return response()->json(['ok' => true]);
     }
@@ -193,6 +211,25 @@ class EncheresAuctionController
             ->filter(fn (array $item) => isset($item['id']))
             ->values()
             ->all();
+    }
+
+    private function isStalePayload(mixed $serverPayload, array $incoming): bool
+    {
+        $server = is_array($serverPayload) ? ($serverPayload['updated_at'] ?? null) : null;
+        $client = $incoming['updated_at'] ?? null;
+
+        if (! is_string($server) || $server === '') {
+            return false;
+        }
+
+        $serverTime = strtotime($server);
+        $clientTime = is_string($client) ? strtotime($client) : false;
+
+        if ($serverTime === false) {
+            return false;
+        }
+
+        return $clientTime === false || $clientTime < $serverTime;
     }
 
     private function isPublished(array $item): bool

@@ -286,7 +286,6 @@ import { useRoute, useRouter } from 'vue-router';
 import MultiSelectDropdown from '../../../components/MultiSelectDropdown.vue';
 import EncheresImage from '../../../components/vente-encheres/EncheresImage.vue';
 import {
-    depositAuction,
     fetchCommitteeMembers,
     fetchDeposits,
     issueCommitteeCode,
@@ -737,7 +736,7 @@ async function persistAuctionOnServer(auction, publishNow) {
     };
 
     try {
-        const saved = await depositAuction(body);
+        const saved = await store.saveAuctionOnServer(body);
         const isPublished = saved?.published === true && saved?.admin_status !== 'draft';
         if (publishNow && !isPublished) {
             store.unpublishAuction(auction.id);
@@ -774,7 +773,7 @@ async function submitCommitteeDeposit(payload, committeeIds) {
         : store.createAuction(draft);
 
     try {
-        await depositAuction(saved);
+        await store.saveAuctionOnServer(saved);
     } catch (err) {
         error.value = err.response?.data?.message || 'Le bien n’a pas pu être transmis à l’administrateur.';
         return;

@@ -149,6 +149,38 @@ export const useEncheresAdminStore = defineStore('encheresAdmin', () => {
         return syncPromise;
     }
 
+    function replaceAuctions(incoming) {
+        if (!Array.isArray(incoming)) {
+            return;
+        }
+
+        const removed = new Set(deletedAuctionIds.value.map(String));
+        auctions.value = cloneAuctions(incoming.filter((item) => {
+            const id = String(item?.id ?? '');
+            return id && !removed.has(id);
+        }));
+        persistState(catalogSnapshot());
+    }
+
+    async function loadAdminCatalog() {
+        const { data } = await api.get('/vente-encheres/depots');
+        replaceAuctions(Array.isArray(data?.data) ? data.data : []);
+    }
+
+    async function saveAuctionOnServer(auction) {
+        const { data } = await api.post('/vente-encheres/depots', { auction });
+        const saved = data?.data ?? auction;
+        const index = auctions.value.findIndex((item) => String(item.id) === String(saved.id ?? auction.id));
+        if (index >= 0 && saved && typeof saved === 'object') {
+            auctions.value[index] = {
+                ...auctions.value[index],
+                ...saved,
+            };
+            persistState(catalogSnapshot());
+        }
+        return saved;
+    }
+
     function mergePublished(incoming) {
         if (!Array.isArray(incoming) || !incoming.length) {
             return;
@@ -237,6 +269,7 @@ export const useEncheresAdminStore = defineStore('encheresAdmin', () => {
             description: payload.description || '',
             address: payload.address || '',
             bids: [],
+            updated_at: new Date().toISOString(),
         };
 
         auctions.value.unshift(auction);
@@ -256,6 +289,7 @@ export const useEncheresAdminStore = defineStore('encheresAdmin', () => {
             ...current,
             ...patch,
             category_label: category?.label || patch.category_label || current.category_label,
+            updated_at: new Date().toISOString(),
         };
 
         if (patch.publish_now) {
@@ -269,36 +303,42 @@ export const useEncheresAdminStore = defineStore('encheresAdmin', () => {
         return next;
     }
 
-    function publishAuction(id) {
-        return updateAuction(id, { publish_now: true, admin_status: 'published', published: true, status: 'live' });
+    async function publishAuction(id) {
+        const updated = updateAuction(id, { publish_now: true, admin_status: 'published', published: true, status: 'live' });
+        if (!updated) {
+            return null;
+        }
+        await saveAuctionOnServer(updated);
+        return updated;
     }
 
-    function unpublishAuction(id) {
-        return updateAuction(id, { admin_status: 'draft', published: false, status: 'pending', publish_now: false });
+    async function unpublishAuction(id) {
+        const updated = updateAuction(id, { admin_status: 'draft', published: false, status: 'pending', publish_now: false });
+        if (!updated) {
+            return null;
+        }
+        await saveAuctionOnServer(updated);
+        return updated;
     }
 
     async function deleteAuction(id) {
         const auctionId = String(id);
+        if (typeof localStorage === 'undefined' || !localStorage.getItem('userToken')) {
+            throw new Error('Connexion requise pour supprimer un bien.');
+        }
+
+        await api.delete(`/vente-encheres/auctions/${auctionId}`);
+
         if (!deletedAuctionIds.value.includes(auctionId)) {
             deletedAuctionIds.value = [...deletedAuctionIds.value, auctionId];
         }
         auctions.value = auctions.value.filter((item) => String(item.id) !== auctionId);
         persistState(catalogSnapshot());
 
-        if (typeof localStorage === 'undefined' || !localStorage.getItem('userToken')) {
-            return;
-        }
-
-        let deleteError = null;
         try {
-            await api.delete(`/vente-encheres/auctions/${auctionId}`);
-        } catch (error) {
-            deleteError = error;
-        }
-
-        const syncResult = await ensureSynced();
-        if (deleteError && syncResult?.error) {
-            throw new Error(deleteError.response?.data?.message || 'La suppression n’a pas été enregistrée sur le serveur.');
+            await loadAdminCatalog();
+        } catch {
+            // La suppression serveur est déjà faite ; la liste locale est à jour.
         }
     }
 
@@ -365,6 +405,9 @@ export const useEncheresAdminStore = defineStore('encheresAdmin', () => {
         getAuctionById,
         listPublicAuctions,
         mergePublished,
+        replaceAuctions,
+        loadAdminCatalog,
+        saveAuctionOnServer,
         ensureSynced,
         resetToDefaults,
         save,

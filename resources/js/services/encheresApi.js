@@ -10,7 +10,6 @@ function normalizeList(payload) {
 
 export async function fetchAuctions(params = {}) {
     const store = useEncheresAdminStore();
-    await store.ensureSynced();
 
     try {
         const { data } = await api.get('/vente-encheres/auctions', { params });

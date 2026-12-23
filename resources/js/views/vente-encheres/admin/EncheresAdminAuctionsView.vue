@@ -126,12 +126,22 @@ function formatDate(iso) {
     return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-function publish(id) {
-    store.publishAuction(id);
+async function publish(id) {
+    removeError.value = '';
+    try {
+        await store.publishAuction(id);
+    } catch (err) {
+        removeError.value = err.response?.data?.message || err.message || 'Publication impossible.';
+    }
 }
 
-function unpublish(id) {
-    store.unpublishAuction(id);
+async function unpublish(id) {
+    removeError.value = '';
+    try {
+        await store.unpublishAuction(id);
+    } catch (err) {
+        removeError.value = err.response?.data?.message || err.message || 'Dépublication impossible.';
+    }
 }
 
 async function remove(item) {
@@ -141,7 +151,7 @@ async function remove(item) {
     try {
         await store.deleteAuction(item.id);
     } catch (err) {
-        removeError.value = err.message || 'Suppression impossible.';
+        removeError.value = err.response?.data?.message || err.message || 'Suppression impossible.';
     } finally {
         removingId.value = '';
     }
