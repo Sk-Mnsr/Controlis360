@@ -10,6 +10,7 @@ class EncheresAuctionController
 {
     public function index(Request $request)
     {
+        EncheresAuction::ensureDeletedAtColumn();
         $items = $this->publishedPayloads();
 
         $q = mb_strtolower(trim((string) $request->query('q', $request->query('search', ''))));
@@ -53,7 +54,8 @@ class EncheresAuctionController
 
     public function show(string $key)
     {
-        $row = EncheresAuction::query()->where('auction_key', $key)->first();
+        EncheresAuction::ensureDeletedAtColumn();
+        $row = EncheresAuction::query()->notDeleted()->where('auction_key', $key)->first();
         if (! $row || ! $row->published) {
             return response()->json(['message' => 'Enchère introuvable.'], 404);
         }
@@ -63,6 +65,8 @@ class EncheresAuctionController
 
     public function sync(Request $request)
     {
+        EncheresAuction::ensureDeletedAtColumn();
+
         $user = $request->user();
         if (! $user || ! $this->isAuctionAdmin($user)) {
             return response()->json(['message' => 'Seul un administrateur enchères peut publier le catalogue.'], 403);
@@ -82,7 +86,11 @@ class EncheresAuctionController
             ))));
 
             if ($deletedKeys !== []) {
-                EncheresAuction::query()->whereIn('auction_key', $deletedKeys)->delete();
+                EncheresAuction::query()
+                    ->notDeleted()
+                    ->whereIn('auction_key', $deletedKeys)
+                    ->get()
+                    ->each(fn (EncheresAuction $row) => $row->markDeleted());
             }
         }
 
@@ -96,8 +104,8 @@ class EncheresAuctionController
                 continue;
             }
 
-            $existing = EncheresAuction::withTrashed()->where('auction_key', $key)->first();
-            if ($existing?->trashed()) {
+            $existing = EncheresAuction::query()->where('auction_key', $key)->first();
+            if ($existing?->isMarkedDeleted()) {
                 continue;
             }
 
@@ -119,6 +127,8 @@ class EncheresAuctionController
 
     public function deposits(Request $request)
     {
+        EncheresAuction::ensureDeletedAtColumn();
+
         $user = $request->user();
         if (! $user || ! $this->isCommitteeUser($user)) {
             return response()->json(['message' => 'Accès réservé au comité.'], 403);
@@ -127,6 +137,7 @@ class EncheresAuctionController
         $seesAll = $this->isAuctionAdmin($user);
 
         $items = EncheresAuction::query()
+            ->notDeleted()
             ->latest()
             ->get()
             ->map(fn (EncheresAuction $row) => is_array($row->payload) ? $row->payload : [])
@@ -140,6 +151,8 @@ class EncheresAuctionController
 
     public function deposit(Request $request)
     {
+        EncheresAuction::ensureDeletedAtColumn();
+
         $user = $request->user();
         if (! $user || ! $this->isCommitteeUser($user)) {
             return response()->json(['message' => 'Seuls le comité et l’administrateur enchères peuvent déposer un bien.'], 403);
@@ -152,8 +165,8 @@ class EncheresAuctionController
 
         $key = (string) $item['id'];
         $isAdmin = $this->isAuctionAdmin($user);
-        $existing = EncheresAuction::withTrashed()->where('auction_key', $key)->first();
-        if ($existing?->trashed()) {
+        $existing = EncheresAuction::query()->where('auction_key', $key)->first();
+        if ($existing?->isMarkedDeleted()) {
             return response()->json(['message' => 'Ce bien a été supprimé.'], 410);
         }
 
@@ -188,14 +201,16 @@ class EncheresAuctionController
 
     public function destroy(Request $request, string $key)
     {
+        EncheresAuction::ensureDeletedAtColumn();
+
         $user = $request->user();
         if (! $user || ! $this->isAuctionAdmin($user)) {
             return response()->json(['message' => 'Seul un administrateur enchères peut supprimer un bien.'], 403);
         }
 
-        $row = EncheresAuction::withTrashed()->where('auction_key', $key)->first();
-        if ($row && ! $row->trashed()) {
-            $row->delete();
+        $row = EncheresAuction::query()->where('auction_key', $key)->first();
+        if ($row && ! $row->isMarkedDeleted()) {
+            $row->markDeleted();
         }
 
         return response()->json(['ok' => true]);
@@ -204,6 +219,7 @@ class EncheresAuctionController
     private function publishedPayloads(): array
     {
         return EncheresAuction::query()
+            ->notDeleted()
             ->where('published', true)
             ->latest()
             ->get()
