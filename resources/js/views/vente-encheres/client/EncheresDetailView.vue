@@ -47,11 +47,6 @@
                 <EncheresCountdown :ends-at="auction.ends_at" />
             </div>
 
-            <p class="ench-detail-min">
-                Prochaine enchère minimum :
-                <strong>{{ formatFcfa(minBid) }}</strong>
-            </p>
-
             <form class="ench-bid-form" @submit.prevent="onBidClick">
                 <label>
                     Votre enchère (FCFA)
@@ -472,12 +467,6 @@ onMounted(load);
     font-size: 0.75rem;
     font-weight: 700;
     color: #64748b;
-}
-
-.ench-detail-min {
-    margin: 0.85rem 0 0;
-    font-size: 0.8125rem;
-    color: #475569;
 }
 
 .ench-bid-form {

@@ -49,7 +49,7 @@
         <section id="montants" class="ench-help-card">
             <h2>4. Lire les montants</h2>
             <ul>
-                <li>Le <strong>prix actuel</strong>, le nombre d’enchères et le temps restant sont visibles sur les cartes. La fiche affiche aussi la <strong>prochaine enchère minimum</strong>.</li>
+                <li>Le <strong>prix actuel</strong>, le nombre d’enchères et le temps restant sont visibles sur les cartes et sur la fiche.</li>
                 <li>Les offres individuelles des autres participants restent privées.</li>
                 <li>Une fois connecté, vous voyez uniquement vos propres enchères. L’administration voit l’historique complet.</li>
             </ul>
@@ -57,7 +57,7 @@
 
         <section id="cloture" class="ench-help-card">
             <h2>5. Après la clôture</h2>
-            <p>Quand la date de fin est passée, le prix actuel et la prochaine enchère minimum deviennent visibles en FCFA. Le compte à rebours indique que l’enchère est terminée, et le bouton pour enchérir est désactivé.</p>
+            <p>Quand la date de fin est passée, le prix actuel reste visible en FCFA. Le compte à rebours indique que l’enchère est terminée, et le bouton pour enchérir est désactivé.</p>
         </section>
     </article>
 </template>
